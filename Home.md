@@ -3,29 +3,34 @@
 ***
 **Contents:**
 *    1.  [Installation](#installation)  
-*    2.  [Documentation](#documentation)  
-        2.1  [Introduction - How it works?](#introduction---how-it-works)  
-        2.2  [Configuration](#configuration)  
-        2.3  [Custom definitions](#custom-definitions)  
-*    3.  [Initiate and schedule backups](#initiate-and-schedule-backups)  
+*    2.  [Usage and maintenance](#usage-and-maintenance)  
+*    3.  [Documentation](#documentation)  
+        3.1  [Introduction - How it works?](#introduction---how-it-works)  
+        3.2  [Configuration](#configuration)  
+        3.3  [Custom definitions](#custom-definitions)  
+*    4.  [Initiate and schedule backups](#initiate-and-schedule-backups)  
+*    5.  [FAQ: Problems resolution](#faq-problems-resolution)  
   
 ***
 # Installation #
 Clone files to some temporary folder on target host then run:  
-> ./INSTALL  
-
+```
+git clone git@github.com:sysboss/Barch.git
+./INSTALL
+```
 Follow the installer instructions.  
 
 # Usage and maintenance #
-After configuration complete, main config file syntax can be verified with:  
+Once configuration complete, check barch.conf syntax with:  
 > barch --syntax  
 
-However, it's highly recommanded to create a test LV volume to verify correct execution
-and prevent data corruptions or any other damage.
-That could be done by running with --only option, to initiate single specified volume backup, as shown:  
-> barch --verbose -i hourly -o testLVname  
+Before the first execution it's highly recommended to create a test volume to verify correct execution
+and prevent data corruptions or any other damage!
 
-Verbose mode will help you see the full backup flow. In case of any failure or warning, see problems resolution section below.
+That could be done by running Barch with _--only_ option, to initiate single specified volume backup and _--discover_ flag to skip actual backup, as shown:  
+> barch -i hourly --verbose --discover -o testLVname  
+
+Verbose mode will help you see the full backup flow. --debug flag can be also added to get even more output. In case of any failure or warning, see problems resolution section below.
 
 # Documentation #
 ## Introduction - How it works? ##
@@ -229,3 +234,6 @@ Add the following lines to root user's cron:
  1 5 1 * *       /etc/barch/scheduler monthly > /dev/null
  1 8 1 1 *       /etc/barch/scheduler yearly > /dev/null
 ```
+
+# FAQ: Problems resolution #
+Fell free to contact me if you have any questions. Answers will be published here.
