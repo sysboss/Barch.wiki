@@ -9,7 +9,8 @@
         3.2  [Configuration](#configuration)  
         3.3  [Custom definitions](#custom-definitions)  
 *    4.  [Initiate and schedule backups](#initiate-and-schedule-backups)  
-*    5.  [FAQ: Problems resolution](#faq-problems-resolution)  
+*    5.  [Monitoring](#monitoring)  
+*    6.  [FAQ: Problems resolution](#faq-problems-resolution)  
   
 ***
 # Installation #
@@ -234,6 +235,21 @@ Add the following lines to root user's cron:
  1 5 1 * *       /etc/barch/scheduler monthly > /dev/null
  1 8 1 1 *       /etc/barch/scheduler yearly > /dev/null
 ```
+# Monitoring #
+Backup monitoring script is also included. Found at /etc/barch/monitor.pl  
+Usage:
+```
+./monitoring.pl [OPTIONS ...]
+
+Options:
+    -h | --help         shows this help menu
+    -v | --verbose      verbose mode
+    -u | --unit         set default unit to 1 day (24H)
+
+    -W | --warn         sets warning level since last backup in seconds  (default: 86400)
+    -C | --crit         sets critical level since last backup in seconds (default: 108000)
+```
+By default, will monitor backup jobs status and verify that every LV was backed up in last 24H (86400 sec).
 
 # FAQ: Problems resolution #
 Fell free to contact me if you have any questions. Answers will be published here.
