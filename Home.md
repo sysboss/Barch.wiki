@@ -57,7 +57,7 @@ The following settings could be adjusted according your needs:
 
 facility - syslog facility<br />
 report   - report file contains information regarding each LV, such as backup status, last backup date etc.
-           used be monitoring.pl tool to check backups.
+           used be monitor.pl tool to check backups.
 
 ### Section 2: Default backups behavior ###
 ```
