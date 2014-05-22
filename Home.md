@@ -167,7 +167,7 @@ This could be done to a local folder/mount or over SSH.
       dd_over_ssh      = true
 
       # remote storage
-      remote_server    = barch@backupserv.highland.local
+      remote_server    = barch@backupserv
       remote_snap_dir  = /usr/local/backup
 
       # local storage (if dd_over_ssh is false)
