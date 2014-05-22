@@ -141,11 +141,10 @@ encrypt_key  - is the gpg key 'sub' taken from gpg --list-keys
 encrypt_pass - password of the gpg key 
 ```
       # Destination backup folder
-      remote_snap_dir   = scp://barch@backupserv.highland.local//usr/local/backup
+      remote_snap_dir   = rsync://barch@backupserv//usr/local/backup
                           ftp://user[:password]@other.host[:port]/some_dir
                           scp://user[:password]@other.host[:port]/some_dir
                           file:///some_dir
-                          ssh://user[:password]@other.host[:port]/some_dir
 
       # Change the volume size to number Mb. Default is 25Mb.
       volsize           = 250
