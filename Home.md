@@ -138,7 +138,9 @@ mixed_mode - allowes to overwrite default backup tool using custom.conf
       encrypt_pass      = ****************************************
 ```
 encrypt_key  - is the gpg key 'sub' taken from gpg --list-keys  
-encrypt_pass - password of the gpg key 
+encrypt_pass - password of the gpg key  
+   
+**See GPG how to:** [GPG Tutorial](https://github.com/sysboss/Barch/wiki/Create-GPG-Keys)
 ```
       # Destination backup folder
       remote_snap_dir   = rsync://barch@backupserv//usr/local/backup
