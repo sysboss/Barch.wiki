@@ -1,4 +1,4 @@
-|![Barch](http://i047.radikal.ru/1404/d8/1c7526ebae24.png) | An open source lvm snapshot and backup utility for linux based systems.  Barch conducts automatic and predefined filesystem recognition. Supports full/incremental or hourly,daily,weekly backup formats. Based on dd, rsync, rsnapshot and duplicity. |
+|![Barch](http://i047.radikal.ru/1404/d8/1c7526ebae24.png) | An open source LVM backup utility for linux based systems.  Barch conducts automatic and predefined volume structure recognition. Supports full/incremental backups. Based on duplicity. |
 | ------ | ----------- |
 ***
 **Contents:**
