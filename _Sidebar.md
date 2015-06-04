@@ -4,6 +4,6 @@
         3.1  [Introduction - How it works?](#introduction---how-it-works)  
         3.2  [Configuration](#configuration)  
         3.3  [Custom definitions](#custom-definitions)  
-*    4.  [Initiate and schedule backups](#initiate-and-schedule-backups)  
+*    4.  [Start automatic backups](#start-automatic-backups)  
 *    5.  [Monitoring](#monitoring)  
 *    6.  [FAQ: Problems resolution](#faq-problems-resolution) 
