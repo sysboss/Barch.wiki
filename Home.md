@@ -14,7 +14,7 @@
   
 ***
 # Installation #
-Clone files to some temporary folder on target host then run:  
+Clone files to a temporary folder on target host, then run:  
 ```
 git clone git@github.com:sysboss/Barch.git
 ./INSTALL
@@ -25,11 +25,10 @@ Follow the installer instructions.
 Once configuration complete, check barch.conf syntax with:  
 > barch --syntax  
 
-Before the first execution it's highly recommended to create a test volume to verify correct execution
-and prevent data corruptions or any other damage!
+Before the first execution it's highly recommended to create a test volume to prevent data any damage!  
 
-That could be done by running Barch with _--only_ option, to initiate single specified volume backup and _--discover_ flag to skip actual backup, as shown:  
-> barch -i hourly --verbose --discover -o testLVname  
+That could be done by running Barch with _--only_ option, to initiate single specified volume backup and _--dry-run_ flag to skip the actual backup process, as shown:  
+> barch --verbose --dry-run --only testLVname  
 
 Verbose mode will help you see the full backup flow. --debug flag can be also added to get even more output. In case of any failure or warning, see problems resolution section below.
 
