@@ -22,173 +22,175 @@ git clone git@github.com:sysboss/Barch.git
 Follow the installer instructions.  
 
 # Usage and maintenance #
+
+    Barch v6.1 - LVM backup Solution
+    Copyright (c) 2015 Alexey Baikov <sysboss[@]mail.ru>
+
+    usage:  /usr/local/bin/barch [options] FROM
+
+    Options:
+      -c|--cleanup             Recovery mode
+      -o|--only                Single logical volume to backup
+      -h|--help                Help (this info)
+      -d|--daemon              Run as a daemon
+      --graceful               Graceful stop
+      --version                Display version
+      --syntax                 Verify config file syntax
+
+    Debug Options:
+      -v|--verbose             Log to stdout
+      --debug                  Debug mode (very verbose)
+      --dry-run                Discover only mode
+
 Once configuration complete, check barch.conf syntax with:  
 > barch --syntax  
 
-Before the first execution it's highly recommended to create a test volume to prevent data any damage!  
+Before the first execution it's highly recommended to create a test volume to prevent any possible damage!  
 
 That could be done by running Barch with _--only_ option, to initiate single specified volume backup and _--dry-run_ flag to skip the actual backup process, as shown:  
 > barch --verbose --dry-run --only testLVname  
 
-Verbose mode will help you see the full backup flow. --debug flag can be also added to get even more output. In case of any failure or warning, see problems resolution section below.
+Verbose mode will let you see the flow. --debug flag will show all the command executed.  
+In case of any failure or warning, see problems resolution section below.
 
 # Documentation #
 ## Introduction - How it works? ##
-Barch conducts LVM incremental backups by discovering entire hierarchy of each logical volume (such as partitions, filesystems and even another LVM structure).  
+Barch conducts LVM incremental backups by discovering entire hierarchy of each logical volume (such as partitions, file systems and even another LVM structure).  
 
-Before backup, Barch creates a snapshot of the target LV and mount it to a temporary mount point. This method allows the backup tool to sync changes (increments) between the last backup and the current state.  
+Before backup starts, Barch creates a snapshot of the volume and mount it to a temporary mount point. This method allows the backup tool to sync changes (increments) between the last backup and the current state.  
 
-Barch is written in Perl and depends on duplicity, rsnapshot, rsync and kpartx. Please make sure this tools installed.
+Barch is written in Perl and depends on duplicity, rsync and kpartx. Please make sure this tools installed.
 
 ## Configuration ##
-In the install process, the config file with default settings can be found at /etc/barch/barch.conf.
-The following settings could be adjusted according your needs:
+Default config file can be found at /etc/barch/barch.conf.  
+Adjust the following settings according your needs:
 
 ### Section 1: Global Environment ###
 ```
   [global]
       facility  = deamon
-      pidfile   = /var/run/barch.pid
-      lockfile  = /var/lock/barch.lock
+      lock_dir  = /var/lock/barch
+      pidfile   = barch.pid
       work_dir  = /var/cache/barch
       report    = /var/cache/barch/status
+      listen    = 127.0.0.1
+      port      = 3088
 ```
 
-facility - syslog facility<br />
-report   - report file contains information regarding each LV, such as backup status, last backup date etc.
-           used be monitor.pl tool to check backups.
+_facility_ - syslog facility<br />
+_report_   - report file contains information regarding each volume, such as backup status, last backup date etc.<br />
+             Used by monitor.pl tool to check backups.<br />
+_listen_   - bind address and port for the HTTP interface.
 
 ### Section 2: Default backups behavior ###
 ```
   [default]
-      # instance name. hostname is used by default
-      #instance  = name
-                   instance name used as prefix. hostname will be used by default.
-
+      instance  = name
+                  # instance name used as prefix.
+                  # hostname will be used by default.
 
       # Handle DRBD
-      # check if LV is a drbd device (true/false)
+      # check if volume is a drbd device (true/false)
       check_drbd  = false
-      # drbd states to backup Primary/Secondary/any
-      #drbd_state  = Primary
 
-      # LV locking
-      lvlock_dir  = /var/lock/barch
-```
-
-lvlock_dir - will contain lock files for each LV.
-           In case you have DRBD cluster, make an OCFS mount of this directory on all machines to prevent parallel backup from more than one machine.
-```
       # Handle LVM
-      # Backup logical volume if contains LVM structure inside
-      backup_lvm  = false
+      # Backup volumes with internal LVM structure (true/false)
+      #backup_lvm = false
 ```
-***
-**Notice** Before setting 'true', verify that there is not VG names conflict between the local LVM and the inner LVM name.
-***
-```
-      # Backup tools
-      # enable it to use multiple backup tools (true/false)
-      mixed_mode  = false
-```
-mixed_mode - allowes to overwrite default backup tool using custom.conf
-```
-      # default backup tool (duplicity/rsnapshot)
-      # could be overwritten by custom.conf if mixed_mode = true
-      backup_tool = duplicity
+**Notice** <br />
+Internal volume group could have the same name as the local volume group (such as vg0).<br />
+Enable this option carefully to avoid naming conflict.
 
+```
       # skip filesystem types
       skip_always = swap|luks
 ```
+_skip_always_ - Pipe separated file system types which will never be backed up.
+
+```
+      # grace period for a new volumes
+      # since created (eg. 5M, 12H, 1D, 1W)
+      vol_grace = 24H
+```
+_vol_grace_ - Wait period before backing up a new volume. 1M is a minimum.
+```
+      # volume backup cycle
+      # eg. 20M, 1H, 1D, 1W
+      vol_cycle = 12H
+```
+vol_cycle - Defines the backup cycle for each volume
+
 ### Section 3: LVM snapshots behavior ###
 ```
   [snapshots]
       # snapshot size
       snap_size = 10G
-                  Snapshot size in MB
-                  Will be used to store further LV changes. Read lvm snapshot procedure for more reference.
-      snap_dir  = /usr/local/backup
-                  Destination backup folder
-                  ** used for rsnapshot and dd
-                  Most likely NFS or ISCI mount from NAS or similar storage server.
+                  # Snapshot size in MB/GB
+                  # used to store changed since the snapshot was taken
+      max_snap  = 90
+                  # Abort backup if snapshot is full (in %)
 ```
-### Section 4: Backup tools configuration ###
-```
-  ### -> rsnapshot
-  [retain]
-      # default rsnapshot config file
-      config  = /etc/barch/rsnapshot.conf
-      hourly    = 2   Amount of hourly backups to keep
-      daily     = 7   Amount of daily backups to keep
-      weekly    = 4   Amount of weekly backups to keep
-      monthly   = 2   Amount of monthly backups to keep
-      yearly    = 1   Amount of yearly backups to keep
 
-  ### -> duplicity
+### Section 4: DRBD Devices
+This section is relevant for DRBD only. If check_drbd set to _true_.
+```
+[drbd]
+    # drbd states to backup Primary/Secondary/any
+    drbd_state  = any
+    # connection states to backup Connected/Disconnected/any
+    drbd_conn   = Connected
+    # device status UpToDate/Outdated/DUnknown/any
+    drbd_status = UpToDate
+```
+**Notice** params values are case sensitive. Use only allowed values.
+
+### Section 5: duplicity
+```
   [duplicity]
       # Perform a full backup every
       full              = 1W
       # Number of retries to make on errors before giving up
-      retries           = 6
+      retries           = 3
       # Delete all backup sets older than the given time
       remove_older_than = 2W
       # public GPG key ID
-      encrypt_key       = 3***C**6
+      encrypt_key       = ********
       encrypt_pass      = ****************************************
 ```
 encrypt_key  - is the gpg key 'sub' taken from gpg --list-keys  
 encrypt_pass - password of the gpg key  
    
-**See GPG how to:** [GPG Tutorial](https://github.com/sysboss/Barch/wiki/Create-GPG-Keys)
+**See GPG how-to:** [GPG Tutorial](https://github.com/sysboss/Barch/wiki/Create-GPG-Keys)
 ```
       # Destination backup folder
       remote_snap_dir   = rsync://barch@backupserv//usr/local/backup
-                          ftp://user[:password]@other.host[:port]/some_dir
-                          scp://user[:password]@other.host[:port]/some_dir
-                          file:///some_dir
+                          # ftp://user[:password]@other.host[:port]/some_dir
+                          # scp://user[:password]@other.host[:port]/some_dir
+                          # file:///some_dir
 
-      # Change the volume size to number Mb. Default is 25Mb.
+      # Change the volume size to number Mb. Default is 250Mb.
       volsize           = 250
 
       # --allow-source-mismatch parameter (allow/deny)
       source_mismatch   = deny
-                          Allow this if you VL is drbd member to allow any host to backup it.
+                          # Allow this if you volume is a DRBD member
+                          # to allow any host to backup it
 
-      # Do not backup again if less than ___ sec passed
-      not_if_less_than  = 43200
+      maxtransfertime   = 2H
 ```
+_maxtransfertime_ - is visibility feature only. Indicates maximum time for single chunk to be collected and transferred to backup server. Default is 2H.
 
-dd is a default tool to backup NTFS or unsupported filesystems.  
-This could be done to a local folder/mount or over SSH.
+### Section 6: Storage
 ```
-  ### -> dd
-  [dd]
-      # target storage
-      # set false to backup to local directory
-      dd_over_ssh      = true
-
-      # remote storage
-      remote_server    = barch@backupserv
-      remote_snap_dir  = /usr/local/backup
-
-      # local storage (if dd_over_ssh is false)
-      #local_dd_snapdir = /usr/local/backup
-
-      # NTFS backup cycle (hourly,daily,weekly,monthly)
-      bc_ntfs  = weekly
-      # unsupported filesystems backup cycle (hourly,daily,weekly,monthly)
-      bc_unkwn = weekly
-
-### -> ssh
-[ssh]
-    # ssh credentials to remote storage
-    user     = backup
-    server   = x.x.x.x
-    path     = /usr/local/backup
+    [ssh]
+        # ssh credentials to remote storage
+        user     = backup
+        server   = x.x.x.x
+        path     = /usr/local/backup
 ```
-ssh - used to create sub-folders on backup server.
+SSH credentials used to execute command and create sub-folders on the backup server.
 
-### Section 5: Advanced settings ###
+### Section 7: Advanced settings
 ```
   [advanced]
       # parallel execution
@@ -204,52 +206,43 @@ ssh - used to create sub-folders on backup server.
 ## Custom definitions ##
 This config file should contain custom specifications for more advanced filesystem types, such as ocfs2.  
 Example below, shows how custom.conf file can be used to define OCFS2 (Oracle Cluster File System 2) backup procedure.
-
-Use this config to exclude volumes from backup procedure by setting backup = false under relevant lv name.
 ```
-    [LV-NAME]
-        backup     = true/false. False - do not backup.
-        fs_type    = Filesystem type (ext4, ntfs, ocfs etc.)
-        mount_opt  = Mount options
-        pre_mount  = Pre mount script. none - if not required.
-        post_mount = Post mount script. none - if not required.
+    [vg0.ocfs]
+        backup     = true
+        fs_type    = ocfs2
+        mount_opt  = -o ro,localflocks
+        pre_mount  = tunefs.ocfs2 -y -L ocfs_bsnap --cloned-volume /dev/vg0/ocfs_bsnap
+        post_mount = none
 ```
-backup - flag defines if LV should be backed up. If set to false, Barch will skip this LV.  
-         No other flags required in this case.
-
-fs_type   - defines filesystem type (eg. ext4, ntfs, ocfs).  
-
-mount_opt - default Linux mount command parameters.  
-
-pre_mount - pre-mount script file path. Set 'none' if not required.  
-
-# Initiate and schedule backups #
-To start the whole backup cycle, run the deamon process - barchd.  
-` ./barchd`
-
-If deamon is running, all you left to do it add crontab jobs to schedule the backups.  
-Add the following lines to root user's cron:
+This config also used to exclude volumes from backup procedure by setting backup = false under relevant lv name.
 ```
- 0 0 * * *       /etc/barch/scheduler daily > /dev/null
- 1 2 * * 0       /etc/barch/scheduler weekly > /dev/null
- 1 5 1 * *       /etc/barch/scheduler monthly > /dev/null
- 1 8 1 1 *       /etc/barch/scheduler yearly > /dev/null
+backup     - flag defines if LV should be backed up. If set to false, Barch will skip this LV.  
+             No other flags required in this case.
+fs_type    - defines filesystem type (eg. ext4, ntfs, ocfs).  
+mount_opt  - default Linux mount command parameters.  
+pre_mount  - pre-mount script file path. Set 'none' if not required.  
+pre_backup - this script runs before snapshot creation. Optional.
 ```
+
+# Start automatic backups #
+Barch designed to run as a daemon (--daemon option).<br />
+Init script is also included.
+
 # Monitoring #
-Backup monitoring script is also included. Found at /etc/barch/monitor.pl  
+Backup monitoring script can be found at /etc/barch/monitor.pl  
 Usage:
 ```
 ./monitoring.pl [OPTIONS ...]
 
 Options:
-    -h | --help         shows this help menu
-    -v | --verbose      verbose mode
-    -u | --unit         set default unit to 1 day (24H)
+  -h|--help                Help (this info)
+  -v|--verbose             Verbose mode
 
-    -W | --warn         sets warning level since last backup in seconds  (default: 86400)
-    -C | --crit         sets critical level since last backup in seconds (default: 108000)
+  -W|--warn                Warning threshold (default:  18h)
+  -C|--crit                Critical threshold (default:  1d)
+
 ```
-By default, will monitor backup jobs status and verify that every LV was backed up in last 24H (86400 sec).
+By default, will monitor backup jobs status and verify that every volume was backed up in time.<br />
 
 # FAQ: Problems resolution #
 Fell free to contact me if you have any questions. Answers will be published here.
