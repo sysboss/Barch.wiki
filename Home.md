@@ -144,6 +144,23 @@ This section is relevant for DRBD only. If check_drbd set to _true_.
 ```
 **Notice** params values are case sensitive. Use only allowed values.
 
+```
+# Remote cluster member
+# with HTTP Interface enabled
+#[cluster]
+#    member      = x.x.x.2
+#    port        = 3088
+#    # if cluster member unreachable
+#    # abort/continue
+#    on_error    = abort
+```
+Uncomment this section to backup DRBD cluster in parallel from both nodes.<br />
+Remember to set _source_mismatch_ to _true_ in duplicity section below.<br />
+_member_ - second node IP address<br />
+_port_ - Barch instance port<br />
+_on_error_ - Defines cluster behaviour if there is no connection between the nodes.
+ set _continue_ - to do backups even if the second node is unreachable.
+
 ### Section 5: duplicity
 ```
   [duplicity]
